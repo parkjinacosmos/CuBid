@@ -1,22 +1,24 @@
-import express from "express";
-import cors from "cors";
-import dotenv from "dotenv";
+import app from './app.js';
+import { env } from './config/env.js';
+import { db } from './database/connection.js';
+import { initializeDatabase } from './database/init.js';
+import { seedDatabase } from './database/seed.js';
 
-dotenv.config();
+initializeDatabase();
+seedDatabase();
 
-const app = express();
-const PORT = process.env.PORT || 3000;
+const server = app.listen(env.PORT, () => {
+  console.log(
+    `CuBid API 서버 실행: http://localhost:${env.PORT}`,
+  );
+});
 
-app.use(cors());
-app.use(express.json());
-
-app.get("/api/health", (req, res) => {
-  res.json({
-    status: "ok",
-    message: "CuBid API is running",
+function shutdown(): void {
+  server.close(() => {
+    db.close();
+    process.exit(0);
   });
-});
+}
 
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
